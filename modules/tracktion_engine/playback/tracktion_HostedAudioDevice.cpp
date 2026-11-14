@@ -367,11 +367,19 @@ void HostedAudioDeviceInterface::initialise (const Parameters& p)
         }
 
         // Set devices to mono first and then dispatch synchronously before
-        // changing the properties of the devices as they may have changed
-        for (auto wi : dm.getWaveInputDevices())
-            dm.setDeviceNumChannels (*wi, 1);
+        // changing the properties of the devices as they may have changed.
+        // Not when the EngineBehaviour describes the wave devices itself: its
+        // description is authoritative (as it was before 3.5, when this
+        // regroup was overwritten by the next describeWaveDevices call), and
+        // splitting e.g. a described stereo input into two mono devices would
+        // leave the host's input recording one channel.
+        if (! engine.getEngineBehaviour().isDescriptionOfWaveDevicesSupported())
+        {
+            for (auto wi : dm.getWaveInputDevices())
+                dm.setDeviceNumChannels (*wi, 1);
 
-        dm.dispatchPendingUpdates();
+            dm.dispatchPendingUpdates();
+        }
 
         for (auto wi : dm.getWaveInputDevices())
         {
